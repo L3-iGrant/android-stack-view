@@ -112,4 +112,39 @@ class StackGeometryTest {
         // count=5 → total 560; viewport 400 → overflow 160
         assertEquals(160, StackGeometry.maxScrollOffset(count = 5, cardHeight, viewportHeight = 400, config))
     }
+
+    @Test
+    fun maxScrollOffset_bottomPadding_addsToTheOverflow() {
+        // count=5 → total 560 + padding 80 = 640; viewport 400 → overflow 240
+        assertEquals(240, StackGeometry.maxScrollOffset(count = 5, cardHeight, viewportHeight = 400, config, bottomPadding = 80))
+    }
+
+    @Test
+    fun maxScrollOffset_bottomPadding_makesAFittingStackScroll() {
+        // count=5 → total 560 + padding 80 = 640; viewport 600 → overflow 40
+        assertEquals(40, StackGeometry.maxScrollOffset(count = 5, cardHeight, viewportHeight = 600, config, bottomPadding = 80))
+    }
+
+    @Test
+    fun maxScrollOffset_negativeBottomPadding_isIgnored() {
+        assertEquals(160, StackGeometry.maxScrollOffset(count = 5, cardHeight, viewportHeight = 400, config, bottomPadding = -50))
+    }
+
+    @Test
+    fun maxScrollOffset_oneCard_scrollsByThePaddingOverflow() {
+        // one card 200 + padding 80 = 280; viewport 250 → overflow 30
+        assertEquals(30, StackGeometry.maxScrollOffset(count = 1, cardHeight, viewportHeight = 250, config, bottomPadding = 80))
+        assertEquals(0, StackGeometry.maxScrollOffset(count = 1, cardHeight, viewportHeight = 800, config, bottomPadding = 80))
+    }
+
+    @Test
+    fun maxScrollOffset_oneCardTallerThanViewport_withoutPadding_isZero() {
+        // unchanged from before contentPadding: a lone card does not scroll
+        assertEquals(0, StackGeometry.maxScrollOffset(count = 1, cardHeight, viewportHeight = 150, config))
+    }
+
+    @Test
+    fun maxScrollOffset_noCards_isZeroEvenWithPadding() {
+        assertEquals(0, StackGeometry.maxScrollOffset(count = 0, cardHeight, viewportHeight = 0, config, bottomPadding = 80))
+    }
 }
