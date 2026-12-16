@@ -58,12 +58,23 @@ internal object StackGeometry {
      * @param count total number of cards.
      * @param cardHeight measured card height.
      * @param viewportHeight height of the visible area (px).
+     * @param bottomPadding extra scrollable space (px) kept below the last card, so it can be
+     * scrolled clear of anything drawn over the bottom of the viewport (e.g. a floating
+     * button). Unlike padding on the view's modifier, it does not shrink or clip the
+     * viewport: cards still draw underneath it. Defaults to `0` (previous behavior).
      */
-    fun maxScrollOffset(count: Int, cardHeight: Int, viewportHeight: Int, config: StackConfig): Int {
+    fun maxScrollOffset(
+        count: Int,
+        cardHeight: Int,
+        viewportHeight: Int,
+        config: StackConfig,
+        bottomPadding: Int = 0,
+    ): Int {
         val stackCount = count - 1
         if (stackCount <= 0) return 0
         val totalContentHeight = cardHeight + config.stackTopMargin +
-            (stackCount - 1) * config.collapsedPeekHeight + cardHeight
+                (stackCount - 1) * config.collapsedPeekHeight + cardHeight +
+                bottomPadding.coerceAtLeast(0)
         return (totalContentHeight - viewportHeight).coerceAtLeast(0)
     }
 }
