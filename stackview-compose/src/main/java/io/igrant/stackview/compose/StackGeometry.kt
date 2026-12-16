@@ -52,18 +52,36 @@ internal object StackGeometry {
 
     /**
      * Maximum vertical scroll (px) so the last card can reach the bottom of the viewport.
-     * Mirrors `StackLayoutManager.computeMaxScroll()`. Returns `0` when the stack fits (0 or 1
-     * item, or content shorter than the viewport).
+     * Mirrors `StackLayoutManager.computeMaxScroll()`. Returns `0` when there are no cards,
+     * when a single card has no [bottomPadding], or when the content plus [bottomPadding] fits
+     * the viewport.
      *
      * @param count total number of cards.
      * @param cardHeight measured card height.
      * @param viewportHeight height of the visible area (px).
+     * @param bottomPadding extra scrollable space (px) kept below the last card, so it can be
+     * scrolled clear of anything drawn over the bottom of the viewport (e.g. a floating
+     * button). Unlike padding on the view's modifier, it does not shrink or clip the
+     * viewport: cards still draw underneath it. Defaults to `0` (previous behavior).
      */
-    fun maxScrollOffset(count: Int, cardHeight: Int, viewportHeight: Int, config: StackConfig): Int {
+    fun maxScrollOffset(
+        count: Int,
+        cardHeight: Int,
+        viewportHeight: Int,
+        config: StackConfig,
+        bottomPadding: Int = 0,
+    ): Int {
+        val padding = bottomPadding.coerceAtLeast(0)
         val stackCount = count - 1
-        if (stackCount <= 0) return 0
+        if (stackCount < 0) return 0
+        if (stackCount == 0) {
+            // A lone card never scrolls on its own (as in the View LayoutManager), but with
+            // padding it may need to be lifted clear of an overlay.
+            if (padding == 0) return 0
+            return (cardHeight + padding - viewportHeight).coerceAtLeast(0)
+        }
         val totalContentHeight = cardHeight + config.stackTopMargin +
-            (stackCount - 1) * config.collapsedPeekHeight + cardHeight
+                (stackCount - 1) * config.collapsedPeekHeight + cardHeight + padding
         return (totalContentHeight - viewportHeight).coerceAtLeast(0)
     }
 }

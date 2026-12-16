@@ -174,6 +174,7 @@ fun <T> StackView(
     state: StackViewState = rememberStackViewState(),
     config: StackConfig = StackConfig(),
     onPresentedCardClick: (index: Int) -> Unit = {},
+    contentPadding: PaddingValues = PaddingValues(),
     cardContent: @Composable (index: Int, item: T) -> Unit,
 )
 ```
@@ -184,6 +185,7 @@ fun <T> StackView(
 | `state` | Hoisted `StackViewState`; defaults to a remembered instance |
 | `config` | Layout/animation tuning (see [Configuration](#configuration)) |
 | `onPresentedCardClick` | Invoked when the already-presented card is tapped again |
+| `contentPadding` | Extra scroll space after the last card (only the bottom value is used), so it can be scrolled clear of an overlay such as a floating button. Cards still draw under it; unlike padding on `modifier`, it does not shrink or clip the view |
 | `cardContent` | Renders a single card given its index and item |
 
 **`StackViewState`** — created via `rememberStackViewState(initialPresentedIndex = 0)`; the

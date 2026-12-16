@@ -10,6 +10,7 @@ import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,6 +43,10 @@ import kotlin.math.roundToInt
  * @param state hoisted [StackViewState]; defaults to a remembered instance.
  * @param config layout/animation tuning. Distances are in **pixels** (see [StackConfig]).
  * @param onPresentedCardClick invoked when the already-presented card is tapped again.
+ * @param contentPadding extra space after the last card, in the spirit of `LazyColumn`'s
+ * `contentPadding` with clip-to-padding off. Only the **bottom** value is used: it extends how
+ * far the stack can scroll, so the last card can be brought fully above an overlay such as a
+ * floating button. The viewport itself is not shrunk or clipped. Defaults to none.
  * @param cardContent renders a single card given its index and item.
  */
 @Composable
@@ -51,6 +56,7 @@ fun <T> StackView(
     state: StackViewState = rememberStackViewState(),
     config: StackConfig = StackConfig(),
     onPresentedCardClick: (index: Int) -> Unit = {},
+    contentPadding: PaddingValues = PaddingValues(),
     cardContent: @Composable (index: Int, item: T) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -136,7 +142,13 @@ fun <T> StackView(
 
         // maxScroll — all stacking math lives in StackGeometry (unit-tested). It depends only
         // on the measured sizes, so it belongs here rather than in the placement block below.
-        state.maxScrollOffset = StackGeometry.maxScrollOffset(count, cardHeight, viewportHeight, config)
+        state.maxScrollOffset = StackGeometry.maxScrollOffset(
+            count = count,
+            cardHeight = cardHeight,
+            viewportHeight = viewportHeight,
+            config = config,
+            bottomPadding = contentPadding.calculateBottomPadding().roundToPx(),
+        )
 
         layout(width, viewportHeight) {
             // Scroll / stretch / animation state is read *inside* the placement block on
@@ -184,4 +196,35 @@ fun <T> StackView(
             }
         }
     }
+}
+
+/**
+ * Binary-compatibility shim for the signature that shipped before `contentPadding` was added.
+ *
+ * Hidden from source, so new code always resolves to the overload above, but the old JVM
+ * signature stays in the compiled library: apps built against an earlier SDK version keep
+ * linking instead of failing with `NoSuchMethodError`. Behavior is identical (no padding).
+ */
+@Deprecated(
+    message = "Binary-compatibility overload; use the version with contentPadding.",
+    level = DeprecationLevel.HIDDEN
+)
+@Composable
+fun <T> StackView(
+    items: List<T>,
+    modifier: Modifier = Modifier,
+    state: StackViewState = rememberStackViewState(),
+    config: StackConfig = StackConfig(),
+    onPresentedCardClick: (index: Int) -> Unit = {},
+    cardContent: @Composable (index: Int, item: T) -> Unit,
+) {
+    StackView(
+        items = items,
+        modifier = modifier,
+        state = state,
+        config = config,
+        onPresentedCardClick = onPresentedCardClick,
+        contentPadding = PaddingValues(),
+        cardContent = cardContent,
+    )
 }
